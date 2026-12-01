@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="Eko Tatag Suhono (@EkoTatag-AgriTech)">
     <title>Sensus Kelapa BPP Tegalrejo | EkoTatag-AgriTech</title>
-    <link rel="stylesheet" href="https://unpkg.com" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
         #map { height: 100vh; width: 100%; background: #222; }
@@ -30,9 +30,8 @@
             margin-top: 8px; padding-top: 6px; border-top: 1px dashed #ccc;
             font-size: 11px; color: #555;
         }
-
         .btn-laporan {
-    display: block; width: 100%; margin-top: 8px; padding: 8px 0;
+            display: block; width: 100%; margin-top: 8px; padding: 8px 0;
             background: #27ae60; color: white; border: none; border-radius: 4px;
             font-size: 13px; font-weight: bold; cursor: pointer;
         }
@@ -47,7 +46,6 @@
         table.tabel-rekap { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
         table.tabel-rekap th, table.tabel-rekap td { border: 1px solid #ddd; padding: 8px; text-align: left; }
         table.tabel-rekap th { background: #27ae60; color: white; }
-
     </style>
 </head>
 <body>
@@ -75,7 +73,6 @@
     </div>
 </div>
 
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@mapbox/leaflet-pip@latest/leaflet-pip.js"></script>
 <script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -87,7 +84,6 @@
     var daftarPohon = []; 
     var geoLayer;
 
-    // Watermark Kredit Permanen di Pojok Kanan Bawah Peta
     map.attributionControl.addAttribution('Inovasi WebGIS: <a href="https://www.youtube.com/channel/UC7ntNqN7r8pYas4xCz7wIZA" target="_blank"><b>Eko Tatag Suhono (@EkoTatag-AgriTech)</b></a>');
 
     // 2. FUNGSI SUARA DIGITAL (Synthesizer)
@@ -112,9 +108,11 @@
         } catch (e) { console.log("Audio Error"); }
     }
 
-    // 3. LAYER SATELIT GOOGLE
-    L.tileLayer('https://{s}://{x}&y={y}&z={z}', {
-        maxZoom: 22, maxNativeZoom: 20, subdomains:['mt0','mt1','mt2','mt3'],
+    // 3. LAYER SATELIT GOOGLE (Perbaikan format URL tile)
+    L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+        maxZoom: 22,
+        maxNativeZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
         attribution: 'Google Satellite'
     }).addTo(map);
 
@@ -131,7 +129,10 @@
 
     // 5. LOAD AREA DESA (TopoJSON) & DATA SHEET
     fetch('batas_tegalrejo.json')
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error('Gagal memuat batas_tegalrejo.json');
+            return res.json();
+        })
         .then(topoData => {
             var objectName = Object.keys(topoData.objects)[0];
             var geoData = topojson.feature(topoData, topoData.objects[objectName]);
@@ -140,7 +141,12 @@
                 style: { color: "#00ffff", weight: 1.5, fillOpacity: 0.05 }
             }).addTo(map);
             map.fitBounds(geoLayer.getBounds());
-            loadExistingData(); 
+            loadExistingData();
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('loading-status').innerText = "Gagal memuat batas desa";
+            loadExistingData();
         });
 
     function loadExistingData() {
@@ -170,7 +176,7 @@
             map.setView(e.target.getLatLng(), 20);
         });
 
-        var gmapsURL = `https://google.com{lat},${lng}`;
+        var gmapsURL = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
         var popupContent = `
             <div style="text-align:center; min-width:150px;">
                 <b>Pohon Kelapa</b><br>
@@ -280,7 +286,6 @@
                 document.getElementById('isi-tabel-laporan').innerHTML = 'Gagal memuat tabel laporan.';
             });
     }
-
 </script>
 </body>
 </html>
