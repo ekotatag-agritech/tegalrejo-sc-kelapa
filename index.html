@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="Eko Tatag Suhono (@EkoTatag-AgriTech)">
-    <title>Sensus Kelapa BPP Pakis | EkoTatag-AgriTech</title>
+    <title>Sensus Kelapa BPP Tegalrejo | EkoTatag-AgriTech</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
@@ -100,7 +100,7 @@
     });
 
     // 5. LOAD AREA DESA (TopoJSON) & DATA SHEET
-    fetch('batas_pakis.json')
+    fetch('batas_tegalrejo.json')
         .then(res => res.json())
         .then(topoData => {
             var objectName = Object.keys(topoData.objects)[0];
@@ -152,7 +152,7 @@
         return marker;
     }
 
-    // 7. INTERAKSI SIMPAN DATA (Deteksi NAME_4)
+    // 7. INTERAKSI SIMPAN DATA (Deteksi NAMOBJ)
     map.on('click', function(e) {
         if (!geoLayer) return;
         var lat = e.latlng.lat;
@@ -167,15 +167,15 @@
 
         var match = leafletPip.pointInLayer([lng, lat], geoLayer);
         if (match.length > 0) {
-            var poligonDesa = match.find(layer => layer.feature && layer.feature.properties && layer.feature.properties.NAME_4);
+            var poligonDesa = match.find(layer => layer.feature && layer.feature.properties && layer.feature.properties.NAMOBJ);
             if (poligonDesa) {
-                var desa = poligonDesa.feature.properties.NAME_4;
+                var desa = poligonDesa.feature.properties.NAMOBJ;
                 simpanTitik(lat, lng, desa);
             } else {
-                alert("Klik berada di dalam batas kecamatan, namun nama desa (NAME_4) tidak ditemukan.");
+                alert("Klik berada di dalam batas kecamatan, namun nama desa (NAMOBJ) tidak ditemukan.");
             }
         } else {
-            alert("Klik di luar area Kecamatan Pakis!");
+            alert("Klik di luar area Kecamatan Tegalrejo!");
         }
     });
 
