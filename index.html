@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="Eko Tatag Suhono (@EkoTatag-AgriTech)">
     <title>Sensus Kelapa BPP Tegalrejo | EkoTatag-AgriTech</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com" />
     <style>
         body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; }
         #map { height: 100vh; width: 100%; background: #222; }
@@ -30,6 +30,24 @@
             margin-top: 8px; padding-top: 6px; border-top: 1px dashed #ccc;
             font-size: 11px; color: #555;
         }
+
+        .btn-laporan {
+    display: block; width: 100%; margin-top: 8px; padding: 8px 0;
+            background: #27ae60; color: white; border: none; border-radius: 4px;
+            font-size: 13px; font-weight: bold; cursor: pointer;
+        }
+        .modal-laporan {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 360px;
+            max-height: 80vh; overflow-y: auto; font-family: Arial, sans-serif;
+        }
+        table.tabel-rekap { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        table.tabel-rekap th, table.tabel-rekap td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        table.tabel-rekap th { background: #27ae60; color: white; }
+
     </style>
 </head>
 <body>
@@ -41,10 +59,22 @@
     <div id="loading-status" class="status-badge">Memuat data...</div>
     <hr>
     <small>Klik tepat di tengah kanopi pohon.<br>Minimal jarak antar pohon: 4 meter.</small>
+    <button class="btn-laporan" onclick="bukaLaporan()">📊 Lihat Rekap Per Desa</button>
+
     <div class="dev-credit">Dev: <b>Eko Tatag Suhono</b><br>YT: @EkoTatag-AgriTech</div>
 </div>
 
 <div id="map"></div>
+<div id="modalLaporan" class="modal-laporan" onclick="if(event.target==this) this.style.display='none'">
+    <div class="modal-content">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">📊 Rekap Pohon Per Desa</h3>
+            <button onclick="document.getElementById('modalLaporan').style.display='none'" style="background:#e74c3c; color:white; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">X</button>
+        </div>
+        <div id="isi-tabel-laporan" style="margin-top:10px;">Memuat rekap...</div>
+    </div>
+</div>
+
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/@mapbox/leaflet-pip@latest/leaflet-pip.js"></script>
@@ -52,7 +82,7 @@
 
 <script>
     // 1. KONFIGURASI & VARIABEL GLOBAL
-    const scriptURL = 'https://script.google.com/macros/s/AKfycbyE1XCavoNSiUZw0VRo72U406TGATxMkKBTEgmfN2dvdAZ_Ne0hnopzCsGcX9MrJR691A/exec';
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbw3yVn-hsJyIStJz46djpjXVNfWSigYR6WmY_Th3KqoC9H0vlkQYKmwQEtj06LRfThk/exec';
     var map = L.map('map', { maxZoom: 22 }).setView([-7.45, 110.27], 15);
     var daftarPohon = []; 
     var geoLayer;
@@ -83,7 +113,7 @@
     }
 
     // 3. LAYER SATELIT GOOGLE
-    L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+    L.tileLayer('https://{s}://{x}&y={y}&z={z}', {
         maxZoom: 22, maxNativeZoom: 20, subdomains:['mt0','mt1','mt2','mt3'],
         attribution: 'Google Satellite'
     }).addTo(map);
@@ -140,7 +170,7 @@
             map.setView(e.target.getLatLng(), 20);
         });
 
-        var gmapsURL = `https://google.com/maps?q=${lat},${lng}`;
+        var gmapsURL = `https://google.com{lat},${lng}`;
         var popupContent = `
             <div style="text-align:center; min-width:150px;">
                 <b>Pohon Kelapa</b><br>
@@ -224,6 +254,33 @@
             btn.innerText = "Hapus Titik";
         }
     }
+
+    // 9. TAMPILKAN REKAP LAPORAN PER DESA (CSV)
+    const laporanCSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR8KvhfI1qtWOFBufn_pQ4vnkMzfq7RermavrJkx_NS0rhFBljLNDTHdrq6EOxS8-gFud71mB3suEfo/pub?gid=374628821&single=true&output=csv';
+
+    function bukaLaporan() {
+        document.getElementById('modalLaporan').style.display = 'flex';
+        document.getElementById('isi-tabel-laporan').innerHTML = 'Mengambil data terbaru...';
+
+        fetch(laporanCSV)
+            .then(res => res.text())
+            .then(csvText => {
+                const baris = csvText.trim().split('\n');
+                let html = '<table class="tabel-rekap"><tr><th>Desa</th><th>Jumlah Pohon</th></tr>';
+                for (let i = 1; i < baris.length; i++) {
+                    const kolom = baris[i].split(',');
+                    if (kolom[0]) {
+                        html += `<tr><td>${kolom[0].replace(/"/g, '')}</td><td><b>${kolom[1]}</b></td></tr>`;
+                    }
+                }
+                html += '</table>';
+                document.getElementById('isi-tabel-laporan').innerHTML = html;
+            })
+            .catch(() => {
+                document.getElementById('isi-tabel-laporan').innerHTML = 'Gagal memuat tabel laporan.';
+            });
+    }
+
 </script>
 </body>
 </html>
